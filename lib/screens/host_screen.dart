@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:tambola_master_house/core/utils/responsive.dart';
 import 'package:tambola_master_house/providers/game_provider.dart';
@@ -12,6 +11,50 @@ import 'package:tambola_master_house/widgets/neu_surface.dart';
 
 enum _HostPanelView { previous, remaining }
 
+/// One font size for both top bar buttons, sized from the **longer** label so they match.
+double _hostTopBarLabelFontSize(
+  BuildContext context,
+  double buttonSegmentWidth,
+  String labelA,
+  String labelB,
+) {
+  const iconAndGap = 28.0;
+  const horizontalPadding = 40.0;
+  final maxTextW =
+      (buttonSegmentWidth - horizontalPadding - iconAndGap).clamp(20.0, 560.0);
+  final onSurface = Theme.of(context).colorScheme.onSurface;
+  final text =
+      labelA.length >= labelB.length ? labelA : labelB;
+
+  TextStyle style(double fs) => TextStyle(
+        fontSize: fs,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.4,
+        color: onSurface,
+      );
+
+  bool fits(double fs) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style(fs)),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxTextW);
+    return !tp.didExceedMaxLines && tp.width <= maxTextW;
+  }
+
+  var lo = 8.0;
+  var hi = 15.0;
+  for (var i = 0; i < 22; i++) {
+    final mid = (lo + hi) / 2;
+    if (fits(mid)) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo.clamp(8.0, 15.0);
+}
+
 class HostScreen extends StatefulWidget {
   const HostScreen({super.key});
 
@@ -21,7 +64,6 @@ class HostScreen extends StatefulWidget {
 
 class _HostScreenState extends State<HostScreen> {
   void _openNumbersWindow(_HostPanelView view) {
-    SystemSound.play(SystemSoundType.click);
     final target = view == _HostPanelView.previous
         ? HostNumbersView.previous
         : HostNumbersView.remaining;
@@ -44,26 +86,38 @@ class _HostScreenState extends State<HostScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: NeuButton(
-                  label: 'PREVIOUS (${game.callHistory.length})',
-                  icon: Icons.history_rounded,
-                  expanded: true,
-                  onPressed: () => _openNumbersWindow(_HostPanelView.previous),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: NeuButton(
-                  label: 'REMAINING (${game.remainingCount})',
-                  icon: Icons.grid_view_rounded,
-                  expanded: true,
-                  onPressed: () => _openNumbersWindow(_HostPanelView.remaining),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, c) {
+              final segment = (c.maxWidth - 10) / 2;
+              final prev = 'PREVIOUS (${game.callHistory.length})';
+              final rem = 'REMAINING (${game.remainingCount})';
+              final fs = _hostTopBarLabelFontSize(context, segment, prev, rem);
+              return Row(
+                children: [
+                  Expanded(
+                    child: NeuButton(
+                      label: prev,
+                      icon: Icons.history_rounded,
+                      fontSize: fs,
+                      expanded: true,
+                      onPressed: () =>
+                          _openNumbersWindow(_HostPanelView.previous),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: NeuButton(
+                      label: rem,
+                      icon: Icons.grid_view_rounded,
+                      fontSize: fs,
+                      expanded: true,
+                      onPressed: () =>
+                          _openNumbersWindow(_HostPanelView.remaining),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 10),
           Flexible(
@@ -199,21 +253,30 @@ class _CurrentDisplay extends StatelessWidget {
                         )
                       else
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            isIdle
-                                ? 'Tap to start / next'
-                                : isFinished
-                                    ? 'Tap to restart'
-                                    : 'Tap for next',
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: promptFontSize,
-                              fontWeight: FontWeight.w600,
-                              height: 1.12,
-                              color: onSurface.withValues(alpha: 0.88),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: (insideDiameter * 0.06).clamp(6.0, 20.0),
+                          ),
+                          child: SizedBox(
+                            width: insideDiameter * 0.88,
+                            height: insideDiameter * 0.38,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: Text(
+                                isIdle
+                                    ? 'Tap to start / next'
+                                    : isFinished
+                                        ? 'Tap to restart'
+                                        : 'Tap for next',
+                                textAlign: TextAlign.center,
+                                maxLines: 3,
+                                style: TextStyle(
+                                  fontSize: promptFontSize * 1.85,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.12,
+                                  color: onSurface.withValues(alpha: 0.88),
+                                ),
+                              ),
                             ),
                           ),
                         ),

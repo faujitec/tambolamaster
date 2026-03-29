@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:tambola_master_house/core/utils/ui_feedback.dart';
 import 'package:tambola_master_house/providers/meanings_provider.dart';
 import 'package:tambola_master_house/services/interstitial_controller.dart';
 import 'package:tambola_master_house/widgets/app_banner_ad.dart';
@@ -58,6 +59,7 @@ class _MeaningsScreenState extends State<MeaningsScreen> {
                     IconButton(
                       tooltip: 'Edit meaning',
                       onPressed: () async {
+                        playUiClick();
                         final controller = TextEditingController(text: current);
                         final result = await showDialog<String>(
                           context: context,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:tambola_master_house/core/utils/ui_feedback.dart';
 import 'package:tambola_master_house/widgets/neu_surface.dart';
 
 class NeuButton extends StatefulWidget {
@@ -60,14 +60,26 @@ class _NeuButtonState extends State<NeuButton> {
                   const SizedBox(width: 8),
                 ],
                 Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: textStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                  ),
+                  child: widget.fontSize != null
+                      ? Text(
+                          widget.label,
+                          textAlign: TextAlign.center,
+                          style: textStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.center,
+                          child: Text(
+                            widget.label,
+                            textAlign: TextAlign.center,
+                            style: textStyle,
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -82,7 +94,7 @@ class _NeuButtonState extends State<NeuButton> {
         onHighlightChanged: (v) => _setPressed(v),
         onTapDown: (_) {
           if (widget.onPressed == null) return;
-          SystemSound.play(SystemSoundType.click);
+          playUiClick();
         },
         onTap: widget.onPressed,
         child: Opacity(

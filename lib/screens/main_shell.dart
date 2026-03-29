@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tambola_master_house/core/constants/app_constants.dart';
+import 'package:tambola_master_house/core/utils/ui_feedback.dart';
 import 'package:tambola_master_house/screens/host_screen.dart';
 import 'package:tambola_master_house/screens/meanings_screen.dart';
 import 'package:tambola_master_house/screens/rules_screen.dart';
@@ -51,6 +52,7 @@ class _MainShellState extends State<MainShell> {
           : NavigationBar(
               selectedIndex: _tabIndex,
               onDestinationSelected: (i) {
+                playUiClick();
                 setState(() {
                   _tabIndex = i;
                   _settingsOpen = false;
@@ -91,13 +93,19 @@ class _MainShellState extends State<MainShell> {
           if (_settingsOpen)
             IconButton(
               tooltip: 'Back to Host',
-              onPressed: () => setState(() => _settingsOpen = false),
+              onPressed: () {
+                playUiClick();
+                setState(() => _settingsOpen = false);
+              },
               icon: const Icon(Icons.arrow_back),
             )
           else if (_tabIndex == 0)
             IconButton(
               tooltip: 'Settings',
-              onPressed: () => setState(() => _settingsOpen = true),
+              onPressed: () {
+                playUiClick();
+                setState(() => _settingsOpen = true);
+              },
               icon: const Icon(Icons.settings),
             ),
         ],

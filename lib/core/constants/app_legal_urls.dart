@@ -1,7 +1,8 @@
-/// Hosted legal pages (Google Sites).
+/// Hosted legal pages (Google Sites). Slugs must match the published site path.
 class HostedLegalUrls {
   HostedLegalUrls._();
 
+  /// Public site path (verified; `tambolamaster-…` redirects to sign-in).
   static const String privacyPolicy =
       'https://sites.google.com/view/tabmolamaster-privacypolicy';
   static const String termsOfService =
@@ -17,6 +18,10 @@ class AppStoreListing {
 
   static const String playStoreListingUrl =
       'https://play.google.com/store/apps/details?id=com.tambolamaster.tambola_master_house';
+
+  /// Fallback before the app is live or if the details page fails to open.
+  static const String playStoreSearchUrl =
+      'https://play.google.com/store/search?q=com.tambolamaster.tambola_master_house&c=apps';
 
   static const String iosAppStoreId = '';
 

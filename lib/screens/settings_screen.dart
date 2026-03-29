@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tambola_master_house/core/utils/store_and_legal_launcher.dart';
+import 'package:tambola_master_house/core/utils/ui_feedback.dart';
 import 'package:tambola_master_house/providers/settings_provider.dart';
 import 'package:tambola_master_house/widgets/app_banner_ad.dart';
 import 'package:tambola_master_house/widgets/neu_surface.dart';
@@ -55,7 +56,9 @@ class SettingsScreen extends StatelessWidget {
                     DropdownMenuItem(value: 10, child: Text('10s')),
                   ],
                   onChanged: (v) {
-                    if (v != null) settings.setAutoIntervalSeconds(v);
+                    if (v == null) return;
+                    playUiClick();
+                    settings.setAutoIntervalSeconds(v);
                   },
                 ),
               ],
@@ -108,7 +111,10 @@ class _ExternalLinkRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+          onTap: () {
+            playUiClick();
+            onTap();
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: ConstrainedBox(
@@ -163,7 +169,13 @@ class _ToggleRow extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            Switch.adaptive(value: value, onChanged: onChanged),
+            Switch.adaptive(
+            value: value,
+            onChanged: (v) {
+              playUiClick();
+              onChanged(v);
+            },
+          ),
           ],
         ),
       ),

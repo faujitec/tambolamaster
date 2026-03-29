@@ -57,8 +57,10 @@ Future<void> launchStoreListing(BuildContext context) async {
     final id = AppStoreListing.androidApplicationId;
     final market = Uri.parse('market://details?id=$id');
     final web = Uri.parse(AppStoreListing.playStoreListingUrl);
+    final search = Uri.parse(AppStoreListing.playStoreSearchUrl);
     if (await tryOpen(market)) return;
     if (await tryOpen(web)) return;
+    if (await tryOpen(search)) return;
   } else {
     final iosId = AppStoreListing.iosAppStoreId.trim();
     if (iosId.isNotEmpty) {
