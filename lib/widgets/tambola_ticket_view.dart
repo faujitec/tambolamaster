@@ -10,6 +10,7 @@ class TambolaTicketView extends StatelessWidget {
     required this.ticket,
     this.squareCells = false,
     this.cellExtent,
+    this.flat = false,
   });
 
   final TambolaTicket ticket;
@@ -17,66 +18,89 @@ class TambolaTicketView extends StatelessWidget {
   final bool squareCells;
   /// When set with [squareCells], fixes cell size (e.g. two tickets share one size).
   final double? cellExtent;
+  /// When true, renders a flat container instead of a neumorphic surface.
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
     final onSurface = Theme.of(context).colorScheme.onSurface;
-    return NeuSurface(
-      style: NeuStyle.raised,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.all(8),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          if (!squareCells) {
-            return Column(
+    
+    final content = LayoutBuilder(
+      builder: (context, c) {
+        if (!squareCells) {
+          return Column(
+            children: List.generate(3, (r) {
+              return Expanded(
+                child: Row(
+                  children: List.generate(9, (col) {
+                    final v = ticket.grid[r][col];
+                    return Expanded(
+                      child: _cell(v, onSurface),
+                    );
+                  }),
+                ),
+              );
+            }),
+          );
+        }
+
+        final innerW = c.maxWidth;
+        final innerH = c.maxHeight;
+        final cellFromW = innerW / 9;
+        final cellFromH = innerH / 3;
+        // Never let a fixed [cellExtent] exceed what fits (avoids export / tight layouts overflowing).
+        final cell = cellExtent == null
+            ? math.min(cellFromW, cellFromH)
+            : math.min(
+                cellExtent!,
+                math.min(cellFromW, cellFromH),
+              );
+        final gridW = cell * 9;
+        final gridH = cell * 3;
+
+        return Center(
+          child: SizedBox(
+            width: gridW,
+            height: gridH,
+            child: Column(
               children: List.generate(3, (r) {
-                return Expanded(
+                return SizedBox(
+                  height: cell,
                   child: Row(
                     children: List.generate(9, (col) {
                       final v = ticket.grid[r][col];
-                      return Expanded(
+                      return SizedBox(
+                        width: cell,
+                        height: cell,
                         child: _cell(v, onSurface),
                       );
                     }),
                   ),
                 );
               }),
-            );
-          }
-
-          final innerW = c.maxWidth;
-          final innerH = c.maxHeight;
-          final cellFromW = innerW / 9;
-          final cellFromH = innerH / 3;
-          final cell = cellExtent ?? math.min(cellFromW, cellFromH);
-          final gridW = cell * 9;
-          final gridH = cell * 3;
-
-          return Center(
-            child: SizedBox(
-              width: gridW,
-              height: gridH,
-              child: Column(
-                children: List.generate(3, (r) {
-                  return SizedBox(
-                    height: cell,
-                    child: Row(
-                      children: List.generate(9, (col) {
-                        final v = ticket.grid[r][col];
-                        return SizedBox(
-                          width: cell,
-                          height: cell,
-                          child: _cell(v, onSurface),
-                        );
-                      }),
-                    ),
-                  );
-                }),
-              ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
+    );
+
+    if (flat) {
+      return Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: onSurface.withValues(alpha: 0.2)),
+        ),
+        padding: const EdgeInsets.all(8),
+        child: content,
+      );
+    }
+
+    return NeuSurface(
+      style: NeuStyle.raised,
+      borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.all(8),
+      child: content,
     );
   }
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <bitmap android:gravity="fill" android:src="@drawable/background"/>
+    </item>
+    <item
+        android:left="@dimen/splash_logo_inset_left"
+        android:right="@dimen/splash_logo_inset_right"
+        android:top="@dimen/splash_logo_inset_top"
+        android:bottom="@dimen/splash_logo_inset_bottom">
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/splash" />
+    </item>
+</layer-list>

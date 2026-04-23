@@ -7,9 +7,10 @@ class InterstitialController {
   final Map<String, int> _counts = {};
 
   // Count-based interstitial policy (tune as needed).
-  static const int ticketsEvery = 3; // Generate/Save/Share/PDF
-  static const int rulesAddEvery = 2; // Add custom rule
-  static const int meaningsEditEvery = 6; // Edit meaning (can be frequent)
+  static const int ticketsGenerateEvery = 2; // Show ad every 2nd time a ticket is generated
+  static const int ticketsExportEvery = 1; // Save/Share/PDF
+  static const int rulesAddEvery = 1; // Add custom rule
+  static const int meaningsEditEvery = 1; // Edit meaning (can be frequent)
 
   void preload() {
     if (_loading || _ad != null) return;
@@ -35,11 +36,11 @@ class InterstitialController {
     _counts[placement] = next;
 
     final every = switch (placement) {
-      'tickets_generate' ||
+      'tickets_generate' => ticketsGenerateEvery,
       'tickets_save' ||
       'tickets_share' ||
       'tickets_pdf' =>
-        ticketsEvery,
+        ticketsExportEvery,
       'rules_add' => rulesAddEvery,
       'meanings_edit' => meaningsEditEvery,
       _ => 4,

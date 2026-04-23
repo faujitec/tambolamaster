@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Extra inset so the ticket stack sits comfortably inside the adaptive-icon mask. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:left="@dimen/adaptive_icon_foreground_inset"
+        android:right="@dimen/adaptive_icon_foreground_inset"
+        android:top="@dimen/adaptive_icon_foreground_inset"
+        android:bottom="@dimen/adaptive_icon_foreground_inset">
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/ic_launcher_foreground" />
+    </item>
+</layer-list>

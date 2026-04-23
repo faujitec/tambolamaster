@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+: fit-center bitmap + generous insets so Android 12 splash doesn’t feel tight. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_android12_bitmap_fit"
+    android:insetLeft="14%"
+    android:insetRight="16%"
+    android:insetTop="16%"
+    android:insetBottom="20%" />

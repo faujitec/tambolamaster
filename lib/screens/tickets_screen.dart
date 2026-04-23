@@ -43,8 +43,14 @@ class _TicketsScreenState extends State<TicketsScreen> {
   final ScreenshotController _screenshot = ScreenshotController();
 
   Future<void> _saveImage() async {
-    final bytes = await _screenshot.capture(pixelRatio: 2.5);
-    if (bytes == null) return;
+    final w = math.min(MediaQuery.of(context).size.width, 720.0);
+    final bytes = await _screenshot.captureFromLongWidget(
+      _buildExportWidget(context),
+      context: context,
+      pixelRatio: 2.5,
+      delay: const Duration(milliseconds: 400),
+      constraints: BoxConstraints.tightFor(width: w),
+    );
     await Gal.putImageBytes(bytes);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -53,8 +59,14 @@ class _TicketsScreenState extends State<TicketsScreen> {
   }
 
   Future<void> _shareImage() async {
-    final bytes = await _screenshot.capture(pixelRatio: 2.5);
-    if (bytes == null) return;
+    final w = math.min(MediaQuery.of(context).size.width, 720.0);
+    final bytes = await _screenshot.captureFromLongWidget(
+      _buildExportWidget(context),
+      context: context,
+      pixelRatio: 2.5,
+      delay: const Duration(milliseconds: 400),
+      constraints: BoxConstraints.tightFor(width: w),
+    );
     final dir = await getTemporaryDirectory();
     final file = await File('${dir.path}/tambola_player_sheet.png').create();
     await file.writeAsBytes(bytes, flush: true);
@@ -62,6 +74,114 @@ class _TicketsScreenState extends State<TicketsScreen> {
       ShareParams(
         files: [XFile(file.path)],
         text: 'Tambola player sheet',
+      ),
+    );
+  }
+
+  Widget _buildExportWidget(BuildContext context) {
+    final ticketProvider = context.read<TicketProvider>();
+    final pair = ticketProvider.currentPair;
+    final includeRules = ticketProvider.includeRulesOnSheet;
+    final sheetPrizeIndices = includeRules ? ticketProvider.pdfPrizeIndices : <int>{};
+    final includedCustomRules = includeRules ? ticketProvider.includedCustomRules : <CustomHostRule>[];
+
+    final w = math.min(MediaQuery.of(context).size.width, 720.0);
+    const pad = 24.0;
+    const ticketChrome = 16.0;
+    final innerW = w - pad * 2;
+    final maxGridW = innerW - ticketChrome;
+    // Floor cell size so 9 * cell never exceeds inner grid width (avoids sub-pixel right overflow).
+    final cell = (maxGridW / 9).floorToDouble().clamp(14.0, 44.0);
+    final ticketW = cell * 9 + ticketChrome;
+    final ticketH = cell * 3 + ticketChrome;
+
+    return Theme(
+      data: Theme.of(context),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: Container(
+            color: Theme.of(context).colorScheme.surface,
+            padding: const EdgeInsets.all(pad),
+            width: w,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: innerW,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _ticketLabel(context, 'Ticket 1'),
+                      SizedBox(
+                        width: ticketW,
+                        height: ticketH,
+                        child: TambolaTicketView(
+                          ticket: pair[0],
+                          squareCells: true,
+                          cellExtent: cell,
+                          flat: true,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _ticketLabel(context, 'Ticket 2'),
+                      SizedBox(
+                        width: ticketW,
+                        height: ticketH,
+                        child: TambolaTicketView(
+                          ticket: pair[1],
+                          squareCells: true,
+                          cellExtent: cell,
+                          flat: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (includeRules &&
+                    (sheetPrizeIndices.isNotEmpty || includedCustomRules.isNotEmpty)) ...[
+                  const SizedBox(height: 32),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Winning Rules',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: innerW,
+                    child: _RulesListForCapture(
+                      prizeIndices: sheetPrizeIndices,
+                      customRules: includedCustomRules,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ticketLabel(BuildContext context, String label) {
+    return SizedBox(
+      height: 20.0,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
+        ),
       ),
     );
   }
@@ -100,7 +220,6 @@ class _TicketsScreenState extends State<TicketsScreen> {
                     const Center(child: AppBannerAd()),
                   ] else ...[
                     _PlayerSheetCapture(
-                      screenshotController: _screenshot,
                       pair: pair,
                     ),
                     const SizedBox(height: 12),
@@ -442,11 +561,9 @@ Widget _customRuleCheckboxTile({
 /// Stacked tickets only (rules are edited in the checklist below).
 class _PlayerSheetCapture extends StatelessWidget {
   const _PlayerSheetCapture({
-    required this.screenshotController,
     required this.pair,
   });
 
-  final ScreenshotController screenshotController;
   final List<TambolaTicket> pair;
 
   static const _pad = 14.0;
@@ -460,7 +577,8 @@ class _PlayerSheetCapture extends StatelessWidget {
       builder: (context, c) {
         final w = math.min(c.maxWidth, 720.0);
         final innerW = w - _pad * 2;
-        final cell = ((innerW - _ticketChrome) / 9).clamp(14.0, 44.0);
+        final maxGridW = innerW - _ticketChrome;
+        final cell = (maxGridW / 9).floorToDouble().clamp(14.0, 44.0);
         final ticketW = cell * 9 + _ticketChrome;
         final ticketH = cell * 3 + _ticketChrome;
 
@@ -469,45 +587,44 @@ class _PlayerSheetCapture extends StatelessWidget {
           child: NeuSurface(
             style: NeuStyle.raised,
             borderRadius: BorderRadius.circular(20),
-            child: Screenshot(
-              controller: screenshotController,
-              child: Padding(
-                padding: const EdgeInsets.all(_pad),
-                child: SizedBox(
-                  width: w,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _ticketLabel(context, 'Ticket 1'),
-                            SizedBox(
-                              width: ticketW,
-                              height: ticketH,
-                              child: TambolaTicketView(
-                                ticket: pair[0],
-                                squareCells: true,
-                                cellExtent: cell,
-                              ),
+            child: Padding(
+              padding: const EdgeInsets.all(_pad),
+              child: SizedBox(
+                width: innerW,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: innerW,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          _ticketLabel(context, 'Ticket 1'),
+                          SizedBox(
+                            width: ticketW,
+                            height: ticketH,
+                            child: TambolaTicketView(
+                              ticket: pair[0],
+                              squareCells: true,
+                              cellExtent: cell,
                             ),
-                            SizedBox(height: _gap),
-                            _ticketLabel(context, 'Ticket 2'),
-                            SizedBox(
-                              width: ticketW,
-                              height: ticketH,
-                              child: TambolaTicketView(
-                                ticket: pair[1],
-                                squareCells: true,
-                                cellExtent: cell,
-                              ),
+                          ),
+                          SizedBox(height: _gap),
+                          _ticketLabel(context, 'Ticket 2'),
+                          SizedBox(
+                            width: ticketW,
+                            height: ticketH,
+                            child: TambolaTicketView(
+                              ticket: pair[1],
+                              squareCells: true,
+                              cellExtent: cell,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -529,6 +646,81 @@ class _PlayerSheetCapture extends StatelessWidget {
                 letterSpacing: 0.4,
               ),
         ),
+      ),
+    );
+  }
+}
+
+class _RulesListForCapture extends StatelessWidget {
+  const _RulesListForCapture({
+    required this.prizeIndices,
+    required this.customRules,
+  });
+
+  final Set<int> prizeIndices;
+  final List<CustomHostRule> customRules;
+
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    
+    final rules = <Widget>[];
+    
+    for (var i = 0; i < PlayerSheetPrizes.allPrizes.length; i++) {
+      if (prizeIndices.contains(i)) {
+        final title = PlayerSheetPrizes.allPrizes[i];
+        final body = _predefinedRuleBodies[title] ?? '';
+        rules.add(_ruleItem(context, title, body, onSurface));
+      }
+    }
+    
+    for (final rule in customRules) {
+      rules.add(_ruleItem(context, rule.title, rule.body, onSurface));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: rules,
+    );
+  }
+
+  Widget _ruleItem(BuildContext context, String title, String body, Color onSurface) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '• ',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: onSurface,
+            ),
+          ),
+          Expanded(
+            child: RichText(
+              softWrap: true,
+              text: TextSpan(
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.3,
+                  color: onSurface.withValues(alpha: 0.8),
+                ),
+                children: [
+                  TextSpan(
+                    text: '$title: ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: onSurface,
+                    ),
+                  ),
+                  TextSpan(text: body),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
