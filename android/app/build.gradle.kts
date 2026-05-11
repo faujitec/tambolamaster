@@ -19,6 +19,17 @@ android {
     compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = "27.0.12077973"
 
+    // Reduce APK size by shipping only arm ABIs.
+    // (If you need x86 emulator testing of *release* builds, switch these or build universalApk.)
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -61,6 +72,13 @@ android {
                 }
             isMinifyEnabled = true
             isShrinkResources = true
+
+            // Avoid bundling NDK debug symbols in release APKs.
+            // For Play Console, we still want native symbol artifacts for crash analysis.
+            // SYMBOL_TABLE keeps size small (function names) while enabling symbolication.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 file("proguard-rules.pro"),

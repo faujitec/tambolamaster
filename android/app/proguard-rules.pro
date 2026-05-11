@@ -1,7 +1,5 @@
 # --- Flutter embedding / plugins (R8-safe; avoids stripping plugin registration) ---
 -keep class * implements io.flutter.embedding.engine.plugins.FlutterPlugin { *; }
--keep class io.flutter.embedding.** { *; }
--keep class io.flutter.plugin.** { *; }
 
 # --- Google Mobile Ads (Play Services Ads; keep public API surface) ---
 -keep class com.google.android.gms.ads.** { *; }

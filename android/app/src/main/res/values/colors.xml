@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#E0E5EC</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Matches AppColors.base — avoids black flash while Flutter mounts. -->
+    <color name="flutter_window_background">#E0E5EC</color>
 </resources>
